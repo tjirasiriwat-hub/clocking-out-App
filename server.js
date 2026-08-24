@@ -17,12 +17,42 @@ function assertProductionSecrets() {
   }
 }
 
-function start() {
+/**
+ * First-run seeding for hosted deployments.
+ *
+ * A freshly deployed instance has a migrated but empty database, so nobody
+ * could sign in. With SEED_ON_START=true we create the initial store, owner,
+ * admin and employee — but ONLY when there are no accounts yet, so a restart
+ * or redeploy never touches real data or resets a live password.
+ *
+ * Supply SEED_OWNER_PASSWORD / SEED_ADMIN_PASSWORD / SEED_EMPLOYEE_PASSWORD to
+ * choose the passwords; otherwise random ones are generated and printed to the
+ * deploy log once. Treat that log as sensitive and change the passwords after
+ * the first sign-in.
+ */
+async function seedOnFirstRun() {
+  if (process.env.SEED_ON_START !== 'true') return;
+
+  const { getDb } = require('./src/db/connection');
+  const { count } = getDb().prepare('SELECT COUNT(*) AS count FROM employees').get();
+
+  if (count > 0) {
+    console.log(`SEED_ON_START: ${count} account(s) already exist — skipping seed.`);
+    return;
+  }
+
+  console.log('SEED_ON_START: empty database detected, creating initial accounts.');
+  const { seed } = require('./src/db/seed');
+  await seed();
+}
+
+async function start() {
   assertProductionSecrets();
 
   // Ensure the schema exists before serving traffic — makes container
   // startup a single step on platforms with an ephemeral filesystem.
   migrate();
+  await seedOnFirstRun();
 
   const app = createApp();
   const server = app.listen(config.port, () => {
@@ -41,7 +71,10 @@ function start() {
 }
 
 if (require.main === module) {
-  start();
+  start().catch((err) => {
+    console.error('Failed to start:', err.message);
+    process.exit(1);
+  });
 }
 
 module.exports = { start };

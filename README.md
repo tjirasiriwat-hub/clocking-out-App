@@ -490,13 +490,46 @@ docker run -d -p 3000:3000 \
 
 Or `docker compose up -d` (set the secrets in `.env` first).
 
-### Railway / Render
+### Render (blueprint included)
 
-- Build: `npm ci` · Start: `npm start`
-- Set the environment variables above.
-- **Attach a persistent volume** and point `DB_FILE` at it (e.g.
-  `/data/attendance.db`) — otherwise the database is lost on redeploy.
-- TLS is terminated by the platform; `trust proxy` is already configured.
+`render.yaml` describes the whole service, so there is nothing to configure by
+hand and no secret to paste:
+
+1. Render Dashboard → **New** → **Blueprint**.
+2. Pick this repository. Render reads `render.yaml`.
+3. **Apply**. `SESSION_SECRET` and `CSRF_SECRET` are generated automatically.
+4. Open the deploy log and copy the seeded passwords (printed once).
+5. Sign in, change those passwords, then set `SEED_ON_START=false`.
+
+> **The plan must stay `starter` or higher.** Attendance lives in a SQLite file
+> on a persistent disk, and Render's **free instances do not support disks** —
+> on free, the filesystem is wiped on every deploy and restart and all
+> attendance records are lost. Use free only after moving to PostgreSQL.
+
+### Railway
+
+`railway.json` builds from the `Dockerfile` and wires the health check.
+
+1. **New Project** → **Deploy from GitHub repo**.
+2. Add a **Volume** mounted at `/data`.
+3. Set variables: `SESSION_SECRET`, `CSRF_SECRET` (long random values),
+   `SESSION_SECURE_COOKIES=true`, `DB_FILE=/data/attendance.db`,
+   `APP_TIMEZONE=Asia/Bangkok`, `SEED_ON_START=true`.
+4. Deploy, read the seeded passwords from the log, then set
+   `SEED_ON_START=false`.
+
+### First-run seeding
+
+A freshly deployed instance has a migrated but **empty** database, so nobody
+could sign in. `SEED_ON_START=true` creates the initial store, owner, admin and
+employee on first boot.
+
+It only acts when the database has **zero accounts**, so a restart or redeploy
+never resets a live password — the log then reads `skipping seed`. Set
+`SEED_OWNER_PASSWORD` / `SEED_ADMIN_PASSWORD` / `SEED_EMPLOYEE_PASSWORD` to
+choose the passwords yourself and keep them out of the log entirely.
+
+TLS is terminated by both platforms, and `trust proxy` is already configured.
 
 ### VPS
 
