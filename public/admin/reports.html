@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title data-i18n="admin.title">ระบบผู้ดูแล</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="app-bar">
+  <h1 class="app-bar__title" data-i18n="admin.reportsTitle">รายงานสรุป</h1>
+  <div class="app-bar__actions">
+    <span class="small muted" id="admin-name"></span>
+    <button type="button" class="btn-lang" data-lang-toggle data-i18n-title="lang.switchLabel">EN</button>
+    <button type="button" class="btn btn--ghost btn--sm" id="logout" data-i18n="admin.logout">ออกจากระบบ</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <a href="/admin/index.html" data-i18n="admin.dashboard">ภาพรวม</a>
+  <a href="/admin/employees.html" data-i18n="admin.employees">พนักงาน</a>
+  <a href="/admin/stores.html" data-i18n="admin.stores">สาขา</a>
+  <a href="/admin/attendance.html" data-i18n="admin.attendance">การลงเวลา</a>
+  <a href="/admin/reports.html" data-i18n="admin.reports">รายงาน</a>
+</nav>
+
+<div class="page page--wide stack">
+
+  <div id="error" class="alert alert--error" hidden></div>
+
+  <section class="card">
+    <h2 class="card__title" data-i18n="admin.filters">ตัวกรอง</h2>
+    <p class="muted small" data-i18n="admin.exportHint">เลือกตัวกรองแล้วดาวน์โหลดเป็นไฟล์ CSV</p>
+    <div class="filters">
+      <div class="field field--flush">
+        <label class="field__label" for="f-month" data-i18n="admin.month">เดือน</label>
+        <input class="input" type="month" id="f-month">
+      </div>
+      <div class="field field--flush">
+        <label class="field__label" for="f-store" data-i18n="admin.store">สาขา</label>
+        <select class="select" id="f-store"></select>
+      </div>
+      <div class="field field--flush">
+        <label class="field__label" for="f-employee" data-i18n="admin.employeeName">ชื่อพนักงาน</label>
+        <select class="select" id="f-employee"></select>
+      </div>
+    </div>
+    <div class="row mt-12 gap-8">
+      <button class="btn grow" id="apply" data-i18n="admin.search">ค้นหา</button>
+      <button class="btn btn--secondary grow" id="export" data-i18n="admin.exportCsv">ดาวน์โหลด CSV</button>
+    </div>
+  </section>
+
+  <section class="stat-grid">
+    <div class="stat">
+      <div class="stat__value" id="r-records">0</div>
+      <div class="stat__label" data-i18n="admin.totalRecords">จำนวนรายการ</div>
+    </div>
+    <div class="stat stat--in">
+      <div class="stat__value stat__value--sm" id="r-hours">0h 00m</div>
+      <div class="stat__label" data-i18n="admin.totalHours">รวมชั่วโมงทำงาน</div>
+    </div>
+    <div class="stat stat--out">
+      <div class="stat__value stat__value--sm" id="r-avg">0h 00m</div>
+      <div class="stat__label" data-i18n="admin.avgHours">เฉลี่ยต่อวัน</div>
+    </div>
+    <div class="stat stat--pending">
+      <div class="stat__value" id="r-open">0</div>
+      <div class="stat__label" data-i18n="admin.incomplete">ยังไม่ออกงาน</div>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="admin.employeeCode">รหัสพนักงาน</th>
+          <th data-i18n="admin.employeeName">ชื่อพนักงาน</th>
+          <th data-i18n="admin.store">สาขา</th>
+          <th data-i18n="history.totalDays">จำนวนวัน</th>
+          <th data-i18n="admin.totalHours">รวมชั่วโมงทำงาน</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty-state" id="empty" hidden data-i18n="admin.empty">ไม่พบข้อมูล</div>
+  </section>
+
+</div>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/api.js"></script>
+<script src="/admin/js/common.js"></script>
+<script src="/admin/js/reports.js"></script>
+</body>
+</html>

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title data-i18n="app.name">ระบบลงเวลาพนักงาน</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<div class="page">
+  <div class="row row--between page-head">
+    <strong data-i18n="app.name">ระบบลงเวลาพนักงาน</strong>
+    <button type="button" class="btn-lang" data-lang-toggle data-i18n-title="lang.switchLabel">EN</button>
+  </div>
+
+  <div class="card">
+    <h1 class="title-lg" data-i18n="login.title">เข้าสู่ระบบ</h1>
+    <p class="muted small subtitle" data-i18n="login.subtitle">กรุณาเข้าสู่ระบบเพื่อลงเวลาทำงาน</p>
+
+    <div id="error" class="alert alert--error mb-16" hidden></div>
+
+    <form id="login-form" novalidate>
+      <div class="field">
+        <label class="field__label" for="username" data-i18n="login.username">ชื่อผู้ใช้</label>
+        <input class="input" type="text" id="username" name="username" required
+               autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false"
+               data-i18n-placeholder="login.usernamePlaceholder">
+      </div>
+
+      <div class="field">
+        <label class="field__label" for="password" data-i18n="login.password">รหัสผ่าน</label>
+        <input class="input" type="password" id="password" name="password" required
+               autocomplete="current-password" data-i18n-placeholder="login.passwordPlaceholder">
+        <label class="checkbox-row small">
+          <input type="checkbox" id="show-password">
+          <span data-i18n="login.showPassword">แสดงรหัสผ่าน</span>
+        </label>
+      </div>
+
+      <button class="btn btn--block btn--lg" type="submit" id="submit">
+        <span id="submit-text" data-i18n="login.submit">เข้าสู่ระบบ</span>
+      </button>
+    </form>
+  </div>
+</div>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/login.js"></script>
+</body>
+</html>

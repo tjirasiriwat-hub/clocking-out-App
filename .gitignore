@@ -1,0 +1,17 @@
+node_modules/
+npm-debug.log*
+
+# Local environment — never commit real secrets
+.env
+.env.local
+.env.*.local
+
+# SQLite database and its write-ahead log
+data/
+*.db
+*.db-shm
+*.db-wal
+
+coverage/
+.DS_Store
+*.log

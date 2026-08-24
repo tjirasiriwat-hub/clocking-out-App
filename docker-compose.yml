@@ -1,0 +1,22 @@
+services:
+  app:
+    build: .
+    ports:
+      - "3000:3000"
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      APP_TIMEZONE: Asia/Bangkok
+      DB_FILE: /data/attendance.db
+      # Provide real values via a .env file or your platform's secret store.
+      SESSION_SECRET: ${SESSION_SECRET:?set SESSION_SECRET}
+      CSRF_SECRET: ${CSRF_SECRET:?set CSRF_SECRET}
+      # Enable only when serving over HTTPS (behind a TLS-terminating proxy).
+      SESSION_SECURE_COOKIES: ${SESSION_SECURE_COOKIES:-false}
+      PHOTO_VERIFICATION_PROVIDER: ${PHOTO_VERIFICATION_PROVIDER:-none}
+    volumes:
+      - attendance-data:/data
+    restart: unless-stopped
+
+volumes:
+  attendance-data:

@@ -1,0 +1,16 @@
+node_modules
+npm-debug.log*
+.git
+.gitignore
+.env
+.env.*
+!.env.example
+data
+*.db
+*.db-shm
+*.db-wal
+tests
+coverage
+.DS_Store
+*.md
+!README.md

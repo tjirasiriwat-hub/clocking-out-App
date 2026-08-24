@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title data-i18n="admin.title">ระบบผู้ดูแล</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="app-bar">
+  <h1 class="app-bar__title" data-i18n="admin.title">ระบบผู้ดูแล</h1>
+  <div class="app-bar__actions">
+    <span class="small muted" id="admin-name"></span>
+    <button type="button" class="btn-lang" data-lang-toggle data-i18n-title="lang.switchLabel">EN</button>
+    <button type="button" class="btn btn--ghost btn--sm" id="logout" data-i18n="admin.logout">ออกจากระบบ</button>
+  </div>
+</header>
+
+<nav class="tabs">
+  <a href="/admin/index.html" data-i18n="admin.dashboard">ภาพรวม</a>
+  <a href="/admin/employees.html" data-i18n="admin.employees">พนักงาน</a>
+  <a href="/admin/stores.html" data-i18n="admin.stores">สาขา</a>
+  <a href="/admin/attendance.html" data-i18n="admin.attendance">การลงเวลา</a>
+  <a href="/admin/reports.html" data-i18n="admin.reports">รายงาน</a>
+</nav>
+
+<div class="page page--wide stack">
+
+  <div id="error" class="alert alert--error" hidden></div>
+
+  <p class="muted small m-0"><span data-i18n="admin.date">วันที่</span>: <span id="today" class="mono">—</span></p>
+
+  <section class="stat-grid">
+    <div class="stat">
+      <div class="stat__value" id="s-total">0</div>
+      <div class="stat__label" data-i18n="admin.employeesToday">พนักงานทั้งหมด</div>
+    </div>
+    <div class="stat stat--in">
+      <div class="stat__value" id="s-in">0</div>
+      <div class="stat__label" data-i18n="admin.checkedIn">กำลังทำงาน</div>
+    </div>
+    <div class="stat stat--out">
+      <div class="stat__value" id="s-out">0</div>
+      <div class="stat__label" data-i18n="admin.checkedOut">ออกงานแล้ว</div>
+    </div>
+    <div class="stat stat--pending">
+      <div class="stat__value" id="s-none">0</div>
+      <div class="stat__label" data-i18n="admin.notCheckedIn">ยังไม่เข้างาน</div>
+    </div>
+  </section>
+
+  <section>
+    <h2 class="card__title" data-i18n="admin.todayAttendance">การลงเวลาวันนี้</h2>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr>
+            <th data-i18n="admin.employeeCode">รหัสพนักงาน</th>
+            <th data-i18n="admin.employeeName">ชื่อพนักงาน</th>
+            <th data-i18n="admin.store">สาขา</th>
+            <th data-i18n="admin.checkInCol">เวลาเข้า</th>
+            <th data-i18n="admin.checkOutCol">เวลาออก</th>
+            <th data-i18n="admin.workingHours">ชั่วโมงทำงาน</th>
+            <th data-i18n="admin.verification">สถานะยืนยัน</th>
+          </tr>
+        </thead>
+        <tbody id="rows"></tbody>
+      </table>
+      <div class="empty-state" id="empty" hidden data-i18n="admin.empty">ไม่พบข้อมูล</div>
+    </div>
+  </section>
+
+</div>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/api.js"></script>
+<script src="/admin/js/common.js"></script>
+<script src="/admin/js/dashboard.js"></script>
+</body>
+</html>

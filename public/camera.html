@@ -1,0 +1,114 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title data-i18n="app.name">ระบบลงเวลาพนักงาน</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="app-bar">
+  <h1 class="app-bar__title" id="page-title" data-i18n="camera.titleCheckIn">ถ่ายรูปเพื่อยืนยันการเข้างาน</h1>
+  <div class="app-bar__actions">
+    <button type="button" class="btn-lang" data-lang-toggle data-i18n-title="lang.switchLabel">EN</button>
+  </div>
+</header>
+
+<div class="page stack">
+
+  <div id="error" class="alert alert--error" hidden></div>
+  <div id="location-status" class="alert alert--info" hidden></div>
+
+  <!-- STEP 1/2: live camera preview and captured still -->
+  <section id="capture-section">
+    <div class="camera-stage">
+      <video id="video" playsinline autoplay muted class="mirrored" hidden></video>
+      <img id="preview" alt="" hidden>
+      <p class="camera-stage__loading" id="camera-loading" data-i18n="camera.starting">กำลังเปิดกล้อง...</p>
+      <p class="camera-stage__hint" id="hint" data-i18n="camera.instruction">ถ่ายเซลฟี่ให้เห็นหน้าร้านอยู่ในภาพด้วย</p>
+    </div>
+
+    <div class="stack mt-16">
+      <!-- Live state -->
+      <div id="live-controls" hidden>
+        <button class="btn btn--block btn--lg" id="capture-btn" data-i18n="camera.capture">ถ่ายรูป</button>
+        <div class="row mt-12">
+          <button class="btn btn--secondary grow" id="switch-btn" data-i18n="camera.switchCamera">สลับกล้อง</button>
+          <a class="btn btn--secondary grow" href="/dashboard.html" data-i18n="camera.cancel">ยกเลิก</a>
+        </div>
+      </div>
+
+      <!-- Review state -->
+      <div id="review-controls" hidden>
+        <button class="btn btn--block btn--lg btn--success" id="confirm-btn">
+          <span id="confirm-text" data-i18n="camera.confirm">ยืนยัน</span>
+        </button>
+        <button class="btn btn--secondary btn--block mt-12" id="retake-btn"
+                data-i18n="camera.retake">ถ่ายใหม่</button>
+      </div>
+
+      <p class="privacy-note" data-i18n="camera.photoNotice">
+        รูปภาพใช้เพื่อยืนยันเท่านั้น และจะถูกลบทันทีหลังตรวจสอบ
+      </p>
+    </div>
+  </section>
+
+  <!-- STEP 3: confirmation, shown after the server records the attendance -->
+  <section id="result-section" hidden>
+    <div class="alert alert--success center result-banner">
+      <span data-i18n="confirm.title">บันทึกเวลาเรียบร้อย</span>
+    </div>
+
+    <div class="card mt-16">
+      <div class="info-list">
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.employee">พนักงาน</span>
+          <span class="info-row__value" id="r-employee">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.employeeId">รหัสพนักงาน</span>
+          <span class="info-row__value mono" id="r-code">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.action">ประเภท</span>
+          <span class="info-row__value" id="r-action">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.date">วันที่</span>
+          <span class="info-row__value mono" id="r-date">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.time">เวลา</span>
+          <span class="info-row__value mono value-lg" id="r-time">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.store">สาขา</span>
+          <span class="info-row__value" id="r-store">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.location">ตำแหน่ง</span>
+          <span class="info-row__value" id="r-location">—</span>
+        </div>
+        <div class="info-row">
+          <span class="info-row__label" data-i18n="confirm.photo">รูปภาพ</span>
+          <span class="info-row__value"><span class="badge" id="r-photo">—</span></span>
+        </div>
+      </div>
+      <p class="tiny muted center mt-16" data-i18n="confirm.photoDeleted">
+        รูปภาพถูกลบออกจากระบบแล้ว
+      </p>
+    </div>
+
+    <a class="btn btn--block btn--lg mt-16" href="/dashboard.html"
+       data-i18n="confirm.backToDashboard">กลับหน้าหลัก</a>
+  </section>
+
+</div>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/camera.js"></script>
+</body>
+</html>

@@ -1,0 +1,438 @@
+/* ==========================================================================
+   Employee Attendance — mobile-first stylesheet.
+   Designed for one-handed use on a phone in a retail store: large touch
+   targets (min 48px), high contrast, and no hover-only affordances.
+   ========================================================================== */
+
+:root {
+  --bg: #f4f6f9;
+  --surface: #ffffff;
+  --border: #e2e8f0;
+  --text: #14202e;
+  --text-muted: #64748b;
+
+  --primary: #1f6feb;
+  --primary-dark: #1a5fd0;
+  --success: #15803d;
+  --success-bg: #dcfce7;
+  --warning: #b45309;
+  --warning-bg: #fef3c7;
+  --danger: #b91c1c;
+  --danger-bg: #fee2e2;
+  --neutral-bg: #e8edf4;
+
+  --radius: 14px;
+  --radius-sm: 10px;
+  --shadow: 0 1px 3px rgba(16, 32, 56, 0.08), 0 4px 16px rgba(16, 32, 56, 0.06);
+  --tap: 52px;
+}
+
+* { box-sizing: border-box; }
+
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'Noto Sans Thai', 'Sarabun', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    Roboto, 'Helvetica Neue', Arial, sans-serif;
+  font-size: 16px;
+  line-height: 1.5;
+  /* Respect iOS safe areas so buttons aren't under the home indicator. */
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* ------------------------------- Layout --------------------------------- */
+
+.page { max-width: 560px; margin: 0 auto; padding: 16px; }
+.page--wide { max-width: 1200px; }
+
+.app-bar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 12px 16px;
+  padding-top: calc(12px + env(safe-area-inset-top));
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-bar__title { font-size: 17px; font-weight: 700; margin: 0; }
+.app-bar__actions { display: flex; align-items: center; gap: 8px; }
+
+.stack { display: flex; flex-direction: column; gap: 16px; }
+.row { display: flex; gap: 12px; align-items: center; }
+.row--between { justify-content: space-between; }
+.grow { flex: 1; }
+
+/* -------------------------------- Cards --------------------------------- */
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 20px;
+  box-shadow: var(--shadow);
+}
+
+.card__title {
+  margin: 0 0 16px;
+  font-size: 15px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  color: var(--text-muted);
+}
+
+/* ------------------------------ Typography ------------------------------ */
+
+.greeting { font-size: 26px; font-weight: 800; margin: 0 0 4px; }
+.muted { color: var(--text-muted); }
+.small { font-size: 14px; }
+.tiny { font-size: 12.5px; }
+.center { text-align: center; }
+.mono { font-variant-numeric: tabular-nums; }
+
+/* The live server clock — the focal point of the dashboard. */
+.clock {
+  font-size: 40px;
+  font-weight: 800;
+  letter-spacing: 0.01em;
+  font-variant-numeric: tabular-nums;
+  margin: 0;
+}
+
+/* ------------------------- Definition-style lists ------------------------ */
+
+.info-list { display: grid; gap: 12px; margin: 0; }
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.info-row:last-child { border-bottom: 0; padding-bottom: 0; }
+.info-row__label { color: var(--text-muted); font-size: 14px; }
+.info-row__value { font-weight: 700; text-align: right; }
+
+/* ---------------------------- Status indicator --------------------------- */
+
+.status {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  padding: 24px 16px;
+  border-radius: var(--radius);
+  text-align: center;
+}
+.status__label { font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.06em; opacity: 0.85; }
+.status__value { font-size: 22px; font-weight: 800; }
+.status--not_checked_in { background: var(--neutral-bg); color: #334155; }
+.status--checked_in { background: var(--success-bg); color: var(--success); }
+.status--checked_out { background: #e0e7ff; color: #3730a3; }
+
+/* -------------------------------- Buttons -------------------------------- */
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-height: var(--tap);
+  padding: 12px 20px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: var(--primary);
+  color: #fff;
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: background-color 0.15s ease, opacity 0.15s ease;
+}
+.btn:active { background: var(--primary-dark); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn--block { width: 100%; }
+.btn--lg { min-height: 64px; font-size: 19px; }
+.btn--secondary { background: var(--surface); color: var(--text); border-color: var(--border); }
+.btn--secondary:active { background: #eef2f7; }
+.btn--success { background: var(--success); }
+.btn--danger { background: var(--danger); }
+.btn--ghost { background: transparent; color: var(--primary); border-color: transparent; min-height: 40px; padding: 6px 10px; }
+.btn--sm { min-height: 40px; padding: 6px 12px; font-size: 14px; }
+
+.btn-lang {
+  min-height: 38px;
+  min-width: 52px;
+  padding: 4px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  font-weight: 700;
+  font-size: 14px;
+  cursor: pointer;
+}
+
+/* --------------------------------- Forms --------------------------------- */
+
+.field { display: flex; flex-direction: column; gap: 6px; margin-bottom: 16px; }
+.field__label { font-size: 14px; font-weight: 600; color: var(--text-muted); }
+
+.input, .select, .textarea {
+  width: 100%;
+  min-height: var(--tap);
+  padding: 12px 14px;
+  border: 1px solid #cbd5e1;
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  color: var(--text);
+  font: inherit;
+  /* 16px minimum prevents iOS Safari from zooming on focus. */
+  font-size: 16px;
+}
+.textarea { min-height: 88px; resize: vertical; }
+.input:focus, .select:focus, .textarea:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(31, 111, 235, 0.15);
+}
+
+.checkbox-row { display: flex; align-items: center; gap: 10px; min-height: var(--tap); }
+.checkbox-row input[type='checkbox'] { width: 22px; height: 22px; }
+
+/* -------------------------------- Alerts --------------------------------- */
+
+.alert {
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  font-size: 15px;
+  font-weight: 600;
+}
+.alert--error { background: var(--danger-bg); color: var(--danger); }
+.alert--warning { background: var(--warning-bg); color: var(--warning); }
+.alert--success { background: var(--success-bg); color: var(--success); }
+.alert--info { background: #dbeafe; color: #1e40af; }
+.alert[hidden] { display: none; }
+
+/* --------------------------------- Badges -------------------------------- */
+
+.badge {
+  display: inline-block;
+  padding: 3px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.badge--passed { background: var(--success-bg); color: var(--success); }
+.badge--manual_unverified { background: var(--warning-bg); color: var(--warning); }
+.badge--failed, .badge--error { background: var(--danger-bg); color: var(--danger); }
+.badge--none { background: var(--neutral-bg); color: var(--text-muted); }
+.badge--active { background: var(--success-bg); color: var(--success); }
+.badge--inactive { background: var(--danger-bg); color: var(--danger); }
+
+/* --------------------------------- Camera -------------------------------- */
+
+.camera-stage {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 3 / 4;
+  background: #0b1220;
+  border-radius: var(--radius);
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+.camera-stage video,
+.camera-stage img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+/* The selfie preview is mirrored so it behaves like a mirror to the user.
+   The captured JPEG itself is NOT mirrored. */
+.camera-stage video.mirrored { transform: scaleX(-1); }
+.camera-stage__hint {
+  position: absolute;
+  inset: auto 12px 12px;
+  padding: 10px 12px;
+  border-radius: var(--radius-sm);
+  background: rgba(8, 14, 24, 0.72);
+  color: #fff;
+  font-size: 13.5px;
+  text-align: center;
+}
+.camera-stage__loading { color: #cbd5e1; font-size: 15px; }
+
+.privacy-note {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  font-size: 13px;
+  color: var(--text-muted);
+  background: #eef2f7;
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+}
+
+/* --------------------------------- Tables -------------------------------- */
+
+.table-wrap {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+}
+table { width: 100%; border-collapse: collapse; font-size: 14.5px; }
+th, td { padding: 12px 14px; text-align: left; white-space: nowrap; }
+th {
+  background: #f8fafc;
+  font-size: 12.5px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  border-bottom: 1px solid var(--border);
+}
+tbody tr { border-bottom: 1px solid var(--border); }
+tbody tr:last-child { border-bottom: 0; }
+
+.empty-state { padding: 40px 20px; text-align: center; color: var(--text-muted); }
+
+/* ------------------------------- Stat tiles ------------------------------ */
+
+.stat-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
+}
+.stat {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 16px;
+}
+.stat__value { font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.stat__label { font-size: 13px; color: var(--text-muted); margin-top: 4px; }
+.stat--in .stat__value { color: var(--success); }
+.stat--out .stat__value { color: #4338ca; }
+.stat--pending .stat__value { color: var(--warning); }
+
+/* -------------------------------- Admin nav ------------------------------ */
+
+.tabs {
+  display: flex;
+  gap: 4px;
+  overflow-x: auto;
+  padding: 8px 16px;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  -webkit-overflow-scrolling: touch;
+}
+.tabs a {
+  padding: 9px 16px;
+  border-radius: 999px;
+  color: var(--text-muted);
+  text-decoration: none;
+  font-weight: 600;
+  font-size: 14.5px;
+  white-space: nowrap;
+}
+.tabs a.active { background: var(--primary); color: #fff; }
+
+/* --------------------------------- Modal --------------------------------- */
+
+.modal {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: flex;
+  align-items: flex-end;
+  justify-content: center;
+  background: rgba(10, 18, 30, 0.55);
+  padding: 0;
+}
+.modal[hidden] { display: none; }
+.modal__panel {
+  background: var(--surface);
+  width: 100%;
+  max-width: 560px;
+  max-height: 92vh;
+  overflow-y: auto;
+  border-radius: 18px 18px 0 0;
+  padding: 22px;
+  padding-bottom: calc(22px + env(safe-area-inset-bottom));
+}
+.modal__title { margin: 0 0 18px; font-size: 19px; font-weight: 800; }
+
+/* Filter bar wraps to one column on phones, inline on wider screens. */
+.filters { display: grid; grid-template-columns: 1fr; gap: 12px; }
+
+@media (min-width: 640px) {
+  .stat-grid { grid-template-columns: repeat(4, 1fr); }
+  .filters { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); align-items: end; }
+  .modal { align-items: center; padding: 20px; }
+  .modal__panel { border-radius: 18px; }
+}
+
+.hidden { display: none !important; }
+
+/* --------------------------- Spacing utilities ---------------------------
+   The Content-Security-Policy sets style-src 'self' with no 'unsafe-inline',
+   so pages carry no style="" attributes. These utilities cover the handful
+   of one-off adjustments the markup needs.
+   ------------------------------------------------------------------------ */
+
+.mt-8 { margin-top: 8px; }
+.mt-12 { margin-top: 12px; }
+.mt-16 { margin-top: 16px; }
+.mt-20 { margin-top: 20px; }
+.mb-16 { margin-bottom: 16px; }
+.m-0 { margin: 0; }
+.gap-8 { gap: 8px; }
+
+.page-head { margin: 8px 0 24px; }
+.title-lg { margin: 0 0 4px; font-size: 24px; }
+.subtitle { margin: 0 0 24px; }
+.clock-label { margin: 0 0 2px; }
+.gps-note { margin: 4px 0 24px; }
+.field--flush { margin-bottom: 0; }
+.value-lg { font-size: 20px; }
+.stat-grid--2 { grid-template-columns: repeat(2, 1fr); }
+.stat__value--sm { font-size: 24px; }
+.result-banner { font-size: 18px; padding: 20px; }
+.form-actions { display: flex; gap: 12px; margin-top: 20px; }
+.form-actions .btn { flex: 1; }
+
+@media (min-width: 640px) {
+  .stat-grid--2 { grid-template-columns: repeat(2, 1fr); }
+}
+
+.spinner {
+  width: 18px;
+  height: 18px;
+  border: 2.5px solid rgba(255, 255, 255, 0.4);
+  border-top-color: #fff;
+  border-radius: 50%;
+  animation: spin 0.7s linear infinite;
+}
+@keyframes spin { to { transform: rotate(360deg); } }
+
+@media (prefers-reduced-motion: reduce) {
+  * { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}

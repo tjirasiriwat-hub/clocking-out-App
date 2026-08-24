@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1f6feb">
+<title data-i18n="app.name">ระบบลงเวลาพนักงาน</title>
+<link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+
+<header class="app-bar">
+  <h1 class="app-bar__title" data-i18n="history.title">ประวัติการลงเวลา</h1>
+  <div class="app-bar__actions">
+    <button type="button" class="btn-lang" data-lang-toggle data-i18n-title="lang.switchLabel">EN</button>
+    <a class="btn btn--ghost btn--sm" href="/dashboard.html" data-i18n="history.back">กลับ</a>
+  </div>
+</header>
+
+<div class="page stack">
+
+  <div id="error" class="alert alert--error" hidden></div>
+
+  <section class="card">
+    <div class="filters">
+      <div class="field field--flush">
+        <label class="field__label" for="month" data-i18n="history.month">เดือน</label>
+        <input class="input" type="month" id="month">
+      </div>
+      <button class="btn" id="apply" data-i18n="history.apply">ค้นหา</button>
+    </div>
+    <div class="row mt-12 gap-8">
+      <button class="btn btn--secondary btn--sm grow" id="this-month" data-i18n="history.thisMonth">เดือนนี้</button>
+      <button class="btn btn--secondary btn--sm grow" id="last-month" data-i18n="history.lastMonth">เดือนที่แล้ว</button>
+    </div>
+  </section>
+
+  <section class="stat-grid stat-grid--2">
+    <div class="stat">
+      <div class="stat__value" id="total-days">0</div>
+      <div class="stat__label" data-i18n="history.totalDays">จำนวนวัน</div>
+    </div>
+    <div class="stat">
+      <div class="stat__value stat__value--sm" id="total-hours">0h 00m</div>
+      <div class="stat__label" data-i18n="history.totalHours">รวมชั่วโมงทำงาน</div>
+    </div>
+  </section>
+
+  <section class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th data-i18n="history.date">วันที่</th>
+          <th data-i18n="history.checkIn">เข้างาน</th>
+          <th data-i18n="history.checkOut">ออกงาน</th>
+          <th data-i18n="history.hours">ชั่วโมง</th>
+        </tr>
+      </thead>
+      <tbody id="rows"></tbody>
+    </table>
+    <div class="empty-state" id="empty" hidden data-i18n="history.empty">ไม่พบข้อมูลการลงเวลา</div>
+  </section>
+
+</div>
+
+<script src="/js/i18n.js"></script>
+<script src="/js/api.js"></script>
+<script src="/js/history.js"></script>
+</body>
+</html>
