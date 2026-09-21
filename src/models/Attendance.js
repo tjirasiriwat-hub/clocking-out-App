@@ -1,16 +1,17 @@
-const { getDb } = require('../db/connection');
+const db = require('../db/connection');
 
 function findById(id) {
-  return getDb().prepare('SELECT * FROM attendance WHERE id = ?').get(id);
+  return db.get('SELECT * FROM attendance WHERE id = ?', [id]);
 }
 
 function findByEmployeeAndDate(employeeId, attendanceDate) {
-  return getDb()
-    .prepare('SELECT * FROM attendance WHERE employee_id = ? AND attendance_date = ?')
-    .get(employeeId, attendanceDate);
+  return db.get('SELECT * FROM attendance WHERE employee_id = ? AND attendance_date = ?', [
+    employeeId,
+    attendanceDate,
+  ]);
 }
 
-function createCheckIn({
+async function createCheckIn({
   employeeId,
   storeId,
   attendanceDate,
@@ -22,14 +23,12 @@ function createCheckIn({
   checkInIp,
 }) {
   const now = new Date().toISOString();
-  const info = getDb()
-    .prepare(
-      `INSERT INTO attendance
-        (employee_id, store_id, attendance_date, check_in_time, check_in_latitude, check_in_longitude,
-         check_in_verification_status, check_in_device_info, check_in_ip, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+  const { lastInsertRowid } = await db.run(
+    `INSERT INTO attendance
+      (employee_id, store_id, attendance_date, check_in_time, check_in_latitude, check_in_longitude,
+       check_in_verification_status, check_in_device_info, check_in_ip, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
       employeeId,
       storeId || null,
       attendanceDate,
@@ -40,12 +39,14 @@ function createCheckIn({
       checkInDeviceInfo || null,
       checkInIp || null,
       now,
-      now
-    );
-  return findById(info.lastInsertRowid);
+      now,
+    ],
+    { returningId: true }
+  );
+  return findById(lastInsertRowid);
 }
 
-function recordCheckOut(
+async function recordCheckOut(
   id,
   {
     checkOutTime,
@@ -56,15 +57,13 @@ function recordCheckOut(
     checkOutIp,
   }
 ) {
-  getDb()
-    .prepare(
-      `UPDATE attendance SET
-        check_out_time = ?, check_out_latitude = ?, check_out_longitude = ?,
-        check_out_verification_status = ?, check_out_device_info = ?, check_out_ip = ?,
-        updated_at = ?
-       WHERE id = ?`
-    )
-    .run(
+  await db.run(
+    `UPDATE attendance SET
+      check_out_time = ?, check_out_latitude = ?, check_out_longitude = ?,
+      check_out_verification_status = ?, check_out_device_info = ?, check_out_ip = ?,
+      updated_at = ?
+     WHERE id = ?`,
+    [
       checkOutTime,
       checkOutLatitude === undefined ? null : checkOutLatitude,
       checkOutLongitude === undefined ? null : checkOutLongitude,
@@ -72,8 +71,9 @@ function recordCheckOut(
       checkOutDeviceInfo || null,
       checkOutIp || null,
       new Date().toISOString(),
-      id
-    );
+      id,
+    ]
+  );
   return findById(id);
 }
 
@@ -93,7 +93,7 @@ function historyForEmployee(employeeId, { from, to, limit } = {}) {
     sql += ' LIMIT ?';
     params.push(limit);
   }
-  return getDb().prepare(sql).all(...params);
+  return db.all(sql, params);
 }
 
 const ADMIN_LIST_QUERY = `
@@ -137,25 +137,28 @@ function adminList({ employeeId, employeeCode, storeId, date, month, from, to } 
     params.push(to);
   }
   sql += ' ORDER BY a.attendance_date DESC, e.employee_code ASC';
-  return getDb().prepare(sql).all(...params);
+  return db.all(sql, params);
 }
 
 function adminGetById(id) {
-  return getDb().prepare(`${ADMIN_LIST_QUERY} AND a.id = ?`).get(id);
+  return db.get(`${ADMIN_LIST_QUERY} AND a.id = ?`, [id]);
 }
 
-function todaySummary(dateStr) {
-  return getDb()
-    .prepare(
-      `SELECT
-         COUNT(*) FILTER (WHERE check_in_time IS NOT NULL AND check_out_time IS NULL) AS checked_in,
-         COUNT(*) FILTER (WHERE check_out_time IS NOT NULL) AS checked_out
-       FROM attendance WHERE attendance_date = ?`
-    )
-    .get(dateStr);
+async function todaySummary(dateStr) {
+  // COUNT(*) FILTER (WHERE ...) is supported by both SQLite (3.30+) and
+  // PostgreSQL, so this one statement serves both drivers.
+  const row = await db.get(
+    `SELECT
+       COUNT(*) FILTER (WHERE check_in_time IS NOT NULL AND check_out_time IS NULL) AS checked_in,
+       COUNT(*) FILTER (WHERE check_out_time IS NOT NULL) AS checked_out
+     FROM attendance WHERE attendance_date = ?`,
+    [dateStr]
+  );
+  // Postgres returns COUNT as a string; normalise to numbers for callers.
+  return { checked_in: Number(row.checked_in), checked_out: Number(row.checked_out) };
 }
 
-function correctField(id, column, newValue) {
+async function correctField(id, column, newValue) {
   const allowed = new Set([
     'check_in_time',
     'check_out_time',
@@ -166,9 +169,11 @@ function correctField(id, column, newValue) {
   if (!allowed.has(column)) {
     throw new Error(`Field "${column}" is not correctable`);
   }
-  getDb()
-    .prepare(`UPDATE attendance SET ${column} = ?, updated_at = ? WHERE id = ?`)
-    .run(newValue, new Date().toISOString(), id);
+  await db.run(`UPDATE attendance SET ${column} = ?, updated_at = ? WHERE id = ?`, [
+    newValue,
+    new Date().toISOString(),
+    id,
+  ]);
   return findById(id);
 }
 

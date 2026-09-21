@@ -30,11 +30,11 @@ function generatePassword(length = 16) {
 
 async function upsertUser({ employeeCode, username, firstName, lastName, role, storeId, password }) {
   const hash = await bcrypt.hash(password, config.bcrypt.saltRounds);
-  const existing = Employee.findByUsername(username);
+  const existing = await Employee.findByUsername(username);
   if (existing) {
-    Employee.updatePassword(existing.id, hash);
-    Employee.update(existing.id, { storeId, active: true, role });
-    return { created: false, employee: Employee.findById(existing.id) };
+    await Employee.updatePassword(existing.id, hash);
+    await Employee.update(existing.id, { storeId, active: true, role });
+    return { created: false, employee: await Employee.findById(existing.id) };
   }
   const employee = await Employee.create({
     employeeCode,
@@ -51,11 +51,11 @@ async function upsertUser({ employeeCode, username, firstName, lastName, role, s
 }
 
 async function seed() {
-  migrate();
+  await migrate();
 
-  let store = Store.findByCode('STORE001');
+  let store = await Store.findByCode('STORE001');
   if (!store) {
-    store = Store.create({
+    store = await Store.create({
       storeCode: 'STORE001',
       storeName: 'Salmon Man BKK',
       // Central Bangkok coordinates — update to the real storefront via the admin UI.
@@ -120,10 +120,13 @@ async function seed() {
 }
 
 if (require.main === module) {
-  seed().catch((err) => {
-    console.error('Seed failed:', err.message);
-    process.exit(1);
-  });
+  const { closeDb } = require('./connection');
+  seed()
+    .then(() => closeDb())
+    .catch((err) => {
+      console.error('Seed failed:', err.message);
+      process.exit(1);
+    });
 }
 
 module.exports = { seed, generatePassword };

@@ -3,6 +3,7 @@ const authService = require('../services/authService');
 const { requireAuth } = require('../middleware/auth');
 const { loginLimiter } = require('../middleware/rateLimit');
 const { loginRules, changePasswordRules, handleValidation } = require('../middleware/validation');
+const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = express.Router();
 
@@ -11,6 +12,8 @@ router.post('/login', loginLimiter, loginRules, handleValidation, async (req, re
   try {
     const { username, password } = req.body;
     const employee = await authService.authenticate(username, password);
+    // Resolved before regenerate() so the session callbacks stay synchronous.
+    const presented = await authService.presentEmployee(employee);
 
     // Prevent session fixation: issue a brand-new session id on login.
     req.session.regenerate((err) => {
@@ -19,7 +22,7 @@ router.post('/login', loginLimiter, loginRules, handleValidation, async (req, re
       req.session.role = employee.role;
       req.session.save((saveErr) => {
         if (saveErr) return next(saveErr);
-        res.json({ employee: authService.presentEmployee(employee) });
+        res.json({ employee: presented });
       });
     });
   } catch (err) {
@@ -38,9 +41,13 @@ router.post('/logout', (req, res, next) => {
 });
 
 /** GET /api/auth/me */
-router.get('/me', requireAuth, (req, res) => {
-  res.json({ employee: authService.presentEmployee(req.employee) });
-});
+router.get(
+  '/me',
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    res.json({ employee: await authService.presentEmployee(req.employee) });
+  })
+);
 
 /** POST /api/auth/change-password */
 router.post('/change-password', requireAuth, changePasswordRules, handleValidation, async (req, res, next) => {

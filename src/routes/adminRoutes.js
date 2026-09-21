@@ -29,13 +29,13 @@ router.use(requireAuth, requireAdmin);
 
 /* ---------------------------------- Employees --------------------------------- */
 
-router.get('/employees', (req, res, next) => {
+router.get('/employees', async (req, res, next) => {
   try {
-    const employees = Employee.list({
+    const employees = await Employee.list({
       storeId: req.query.storeId ? Number(req.query.storeId) : undefined,
       search: req.query.search,
     });
-    res.json({ employees: employees.map(authService.presentEmployee) });
+    res.json({ employees: await Promise.all(employees.map((e) => authService.presentEmployee(e))) });
   } catch (err) {
     next(err);
   }
@@ -45,27 +45,27 @@ router.post('/employees', employeeCreateRules, handleValidation, async (req, res
   try {
     assertCanManage(req.employee, null, { newRole: req.body.role });
     const passwordHash = await authService.hashPassword(req.body.password);
-    const employee = Employee.create({ ...req.body, passwordHash });
-    res.status(201).json({ employee: authService.presentEmployee(employee) });
+    const employee = await Employee.create({ ...req.body, passwordHash });
+    res.status(201).json({ employee: await authService.presentEmployee(employee) });
   } catch (err) {
     next(err);
   }
 });
 
-router.get('/employees/:id', (req, res, next) => {
+router.get('/employees/:id', async (req, res, next) => {
   try {
-    const employee = Employee.findById(Number(req.params.id));
+    const employee = await Employee.findById(Number(req.params.id));
     if (!employee) throw new AppError(CODES.NOT_FOUND, 'Employee not found.', 404);
-    res.json({ employee: authService.presentEmployee(employee) });
+    res.json({ employee: await authService.presentEmployee(employee) });
   } catch (err) {
     next(err);
   }
 });
 
-router.put('/employees/:id', employeeUpdateRules, handleValidation, (req, res, next) => {
+router.put('/employees/:id', employeeUpdateRules, handleValidation, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const existing = Employee.findById(id);
+    const existing = await Employee.findById(id);
     if (!existing) throw new AppError(CODES.NOT_FOUND, 'Employee not found.', 404);
 
     // An admin may not modify an owner, nor promote anyone to owner.
@@ -82,8 +82,8 @@ router.put('/employees/:id', employeeUpdateRules, handleValidation, (req, res, n
       }
     }
 
-    const employee = Employee.update(id, req.body);
-    res.json({ employee: authService.presentEmployee(employee) });
+    const employee = await Employee.update(id, req.body);
+    res.json({ employee: await authService.presentEmployee(employee) });
   } catch (err) {
     next(err);
   }
@@ -92,40 +92,40 @@ router.put('/employees/:id', employeeUpdateRules, handleValidation, (req, res, n
 router.post('/employees/:id/reset-password', passwordResetRules, handleValidation, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const target = Employee.findById(id);
+    const target = await Employee.findById(id);
     if (!target) throw new AppError(CODES.NOT_FOUND, 'Employee not found.', 404);
     assertCanManage(req.employee, target);
     const hash = await authService.hashPassword(req.body.password);
-    Employee.updatePassword(id, hash, { mustChangePassword: true });
+    await Employee.updatePassword(id, hash, { mustChangePassword: true });
     res.json({ ok: true });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/employees/:id/activate', (req, res, next) => {
+router.post('/employees/:id/activate', async (req, res, next) => {
   try {
-    const target = Employee.findById(Number(req.params.id));
+    const target = await Employee.findById(Number(req.params.id));
     if (!target) throw new AppError(CODES.NOT_FOUND, 'Employee not found.', 404);
     assertCanManage(req.employee, target);
-    const employee = Employee.setActive(target.id, true);
-    res.json({ employee: authService.presentEmployee(employee) });
+    const employee = await Employee.setActive(target.id, true);
+    res.json({ employee: await authService.presentEmployee(employee) });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/employees/:id/deactivate', (req, res, next) => {
+router.post('/employees/:id/deactivate', async (req, res, next) => {
   try {
     const id = Number(req.params.id);
     if (id === req.employee.id) {
       throw new AppError(CODES.FORBIDDEN, 'You cannot deactivate your own account.', 403);
     }
-    const target = Employee.findById(id);
+    const target = await Employee.findById(id);
     if (!target) throw new AppError(CODES.NOT_FOUND, 'Employee not found.', 404);
     assertCanManage(req.employee, target);
-    const employee = Employee.setActive(id, false);
-    res.json({ employee: authService.presentEmployee(employee) });
+    const employee = await Employee.setActive(id, false);
+    res.json({ employee: await authService.presentEmployee(employee) });
   } catch (err) {
     next(err);
   }
@@ -133,27 +133,27 @@ router.post('/employees/:id/deactivate', (req, res, next) => {
 
 /* ----------------------------------- Stores ----------------------------------- */
 
-router.get('/stores', (req, res, next) => {
+router.get('/stores', async (req, res, next) => {
   try {
-    res.json({ stores: Store.list() });
+    res.json({ stores: await Store.list() });
   } catch (err) {
     next(err);
   }
 });
 
-router.post('/stores', storeRules, handleValidation, (req, res, next) => {
+router.post('/stores', storeRules, handleValidation, async (req, res, next) => {
   try {
-    res.status(201).json({ store: Store.create(req.body) });
+    res.status(201).json({ store: await Store.create(req.body) });
   } catch (err) {
     next(err);
   }
 });
 
-router.put('/stores/:id', storeUpdateRules, handleValidation, (req, res, next) => {
+router.put('/stores/:id', storeUpdateRules, handleValidation, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    if (!Store.findById(id)) throw new AppError(CODES.NOT_FOUND, 'Store not found.', 404);
-    res.json({ store: Store.update(id, req.body) });
+    if (!(await Store.findById(id))) throw new AppError(CODES.NOT_FOUND, 'Store not found.', 404);
+    res.json({ store: await Store.update(id, req.body) });
   } catch (err) {
     next(err);
   }
@@ -173,18 +173,18 @@ function presentAdminRow(row) {
   };
 }
 
-router.get('/attendance', adminAttendanceQueryRules, handleValidation, (req, res, next) => {
+router.get('/attendance', adminAttendanceQueryRules, handleValidation, async (req, res, next) => {
   try {
-    const rows = Attendance.adminList(req.query);
+    const rows = await Attendance.adminList(req.query);
     res.json({ records: rows.map(presentAdminRow) });
   } catch (err) {
     next(err);
   }
 });
 
-router.get('/attendance/:id/audit', (req, res, next) => {
+router.get('/attendance/:id/audit', async (req, res, next) => {
   try {
-    res.json({ audit: AttendanceAudit.listForAttendance(Number(req.params.id)) });
+    res.json({ audit: await AttendanceAudit.listForAttendance(Number(req.params.id)) });
   } catch (err) {
     next(err);
   }
@@ -195,10 +195,10 @@ router.get('/attendance/:id/audit', (req, res, next) => {
  * Every changed field is written to attendance_audit with the admin's id
  * and a mandatory reason, so the original value is never silently lost.
  */
-router.put('/attendance/:id', attendanceCorrectionRules, handleValidation, (req, res, next) => {
+router.put('/attendance/:id', attendanceCorrectionRules, handleValidation, async (req, res, next) => {
   try {
     const id = Number(req.params.id);
-    const existing = Attendance.findById(id);
+    const existing = await Attendance.findById(id);
     if (!existing) throw new AppError(CODES.NOT_FOUND, 'Attendance record not found.', 404);
 
     const { reason } = req.body;
@@ -219,7 +219,7 @@ router.put('/attendance/:id', attendanceCorrectionRules, handleValidation, (req,
     }
 
     if (changes.length === 0) {
-      return res.json({ record: presentAdminRow(Attendance.adminGetById(id)), changes: 0 });
+      return res.json({ record: presentAdminRow(await Attendance.adminGetById(id)), changes: 0 });
     }
 
     // A correction that would invert the shift is rejected outright.
@@ -234,8 +234,8 @@ router.put('/attendance/:id', attendanceCorrectionRules, handleValidation, (req,
     }
 
     for (const c of changes) {
-      Attendance.correctField(id, c.column, c.newValue);
-      AttendanceAudit.create({
+      await Attendance.correctField(id, c.column, c.newValue);
+      await AttendanceAudit.create({
         attendanceId: id,
         adminId: req.employee.id,
         fieldChanged: c.column,
@@ -245,7 +245,7 @@ router.put('/attendance/:id', attendanceCorrectionRules, handleValidation, (req,
       });
     }
 
-    res.json({ record: presentAdminRow(Attendance.adminGetById(id)), changes: changes.length });
+    res.json({ record: presentAdminRow(await Attendance.adminGetById(id)), changes: changes.length });
   } catch (err) {
     next(err);
   }
@@ -253,13 +253,13 @@ router.put('/attendance/:id', attendanceCorrectionRules, handleValidation, (req,
 
 /* ---------------------------------- Dashboard --------------------------------- */
 
-router.get('/dashboard', (req, res, next) => {
+router.get('/dashboard', async (req, res, next) => {
   try {
     const today = time.businessDate();
     // Only rank-and-file staff are expected to clock in, so admin/owner
     // accounts are excluded from the "employees today" denominator.
-    const employees = Employee.list({ active: true }).filter((e) => e.role === 'employee');
-    const rows = Attendance.adminList({ date: today });
+    const employees = (await Employee.list({ active: true })).filter((e) => e.role === 'employee');
+    const rows = await Attendance.adminList({ date: today });
 
     const checkedIn = rows.filter((r) => r.check_in_time && !r.check_out_time).length;
     const checkedOut = rows.filter((r) => r.check_out_time).length;
@@ -292,9 +292,9 @@ function csvCell(value) {
   return `"${str.replace(/"/g, '""')}"`;
 }
 
-router.get('/reports/export', adminAttendanceQueryRules, handleValidation, (req, res, next) => {
+router.get('/reports/export', adminAttendanceQueryRules, handleValidation, async (req, res, next) => {
   try {
-    const rows = Attendance.adminList(req.query).map(presentAdminRow);
+    const rows = (await Attendance.adminList(req.query)).map(presentAdminRow);
     const header = [
       'Employee Code',
       'Employee Name',

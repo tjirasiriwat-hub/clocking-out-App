@@ -27,13 +27,18 @@ const config = {
   defaultLocale: process.env.DEFAULT_LOCALE || 'th',
 
   db: {
-    // "driver" is the seam that lets PostgreSQL replace SQLite later
-    // without touching route/service code — only src/db/connection.js
-    // and the raw SQL in src/models/* would need updating.
+    // "driver" is the seam between the app and its storage engine:
+    //   sqlite   — a single file; local development and single-box installs
+    //   postgres — a managed database; hosted platforms with an ephemeral disk
+    // Everything above src/db/connection.js is driver-agnostic.
     driver: process.env.DB_DRIVER || 'sqlite',
     file: process.env.DB_FILE || path.join(ROOT_DIR, 'data', 'attendance.db'),
-    // Reserved for future PostgreSQL configuration.
     url: process.env.DATABASE_URL || '',
+    // Managed Postgres nearly always requires TLS; default it on whenever a
+    // connection string is present, and allow strict verification opt-in.
+    ssl: bool(process.env.DB_SSL, Boolean(process.env.DATABASE_URL)),
+    sslStrict: bool(process.env.DB_SSL_STRICT, false),
+    poolMax: int(process.env.DB_POOL_MAX, 10),
   },
 
   session: {

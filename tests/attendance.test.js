@@ -21,6 +21,7 @@ test.before(async () => {
 
 test.after(async () => {
   await ctx.close();
+  await helpers.closeDatabase();
 });
 
 test('check-in succeeds and the server generates the timestamp', async () => {
@@ -111,7 +112,7 @@ test('missing coordinates are refused when the store requires GPS', async () => 
   const bcrypt = require('bcrypt');
   const Employee = require('../src/models/Employee');
   const hash = await bcrypt.hash(helpers.TEST_PASSWORD, 4);
-  Employee.create({
+  await Employee.create({
     employeeCode: 'EMP010', firstName: 'Geo', lastName: 'Test', username: 'geo',
     passwordHash: hash, storeId: fixtures.store.id, role: 'employee', active: true,
   });
@@ -160,7 +161,7 @@ test('an employee deactivated mid-session is blocked immediately', async () => {
   const bcrypt = require('bcrypt');
   const Employee = require('../src/models/Employee');
   const hash = await bcrypt.hash(helpers.TEST_PASSWORD, 4);
-  const temp = Employee.create({
+  const temp = await Employee.create({
     employeeCode: 'EMP011', firstName: 'Temp', lastName: 'User', username: 'tempuser',
     passwordHash: hash, storeId: fixtures.store.id, role: 'employee', active: true,
   });
@@ -169,7 +170,7 @@ test('an employee deactivated mid-session is blocked immediately', async () => {
   await client.login('tempuser');
   assert.strictEqual((await client.get('/api/attendance/today')).status, 200);
 
-  Employee.setActive(temp.id, false);
+  await Employee.setActive(temp.id, false);
 
   // The session is still valid, but authorization re-reads the account.
   const res = await client.get('/api/attendance/today');
@@ -178,11 +179,10 @@ test('an employee deactivated mid-session is blocked immediately', async () => {
 });
 
 test('the photo is never persisted anywhere', async () => {
-  const { getDb } = require('../src/db/connection');
-  const db = getDb();
+  const db = require('../src/db/connection');
 
   // No column in any table may hold image bytes.
-  const rows = db.prepare('SELECT * FROM attendance').all();
+  const rows = await db.all('SELECT * FROM attendance');
   assert.ok(rows.length > 0, 'there is attendance to inspect');
 
   const marker = 'A'.repeat(64); // the filler byte used by fakePhoto()
@@ -195,12 +195,15 @@ test('the photo is never persisted anywhere', async () => {
     }
   }
 
-  // And no stray file was written next to the database.
-  const fs = require('fs');
-  const path = require('path');
-  const dir = path.dirname(process.env.DB_FILE);
-  const strays = fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f));
-  assert.deepStrictEqual(strays, [], 'no image files written to disk');
+  // And no stray file was written next to the database. Only meaningful on
+  // SQLite, which is the driver that has a file to sit beside.
+  if (db.driver === 'sqlite') {
+    const fs = require('fs');
+    const path = require('path');
+    const dir = path.dirname(process.env.DB_FILE);
+    const strays = fs.readdirSync(dir).filter((f) => /\.(jpe?g|png|webp)$/i.test(f));
+    assert.deepStrictEqual(strays, [], 'no image files written to disk');
+  }
 });
 
 test('verification is honestly reported as unverified with no provider', async () => {

@@ -5,6 +5,10 @@ const helpers = require('./helpers');
 
 helpers.useTempDatabase();
 
+test.after(async () => {
+  await helpers.closeDatabase();
+});
+
 const { haversineDistanceMeters, verifyLocation } = require('../src/services/locationService');
 const { verifyAttendancePhoto } = require('../src/services/photoVerificationService');
 const time = require('../src/utils/time');

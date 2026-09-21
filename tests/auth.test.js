@@ -13,6 +13,7 @@ test.before(async () => {
 
 test.after(async () => {
   await ctx.close();
+  await helpers.closeDatabase();
 });
 
 test('valid credentials sign the employee in', async () => {

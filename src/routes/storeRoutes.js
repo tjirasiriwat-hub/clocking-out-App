@@ -14,12 +14,12 @@ const router = express.Router();
 router.use(requireAuth);
 
 /** GET /api/stores/mine */
-router.get('/mine', (req, res, next) => {
+router.get('/mine', async (req, res, next) => {
   try {
     if (!req.employee.store_id) {
       throw new AppError(CODES.NO_STORE_ASSIGNED, 'No store is assigned to this account.', 409);
     }
-    const store = Store.findById(req.employee.store_id);
+    const store = await Store.findById(req.employee.store_id);
     if (!store) {
       throw new AppError(CODES.NO_STORE_ASSIGNED, 'No store is assigned to this account.', 409);
     }

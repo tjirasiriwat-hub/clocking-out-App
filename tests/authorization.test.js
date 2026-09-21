@@ -28,6 +28,7 @@ test.before(async () => {
 
 test.after(async () => {
   await ctx.close();
+  await helpers.closeDatabase();
 });
 
 /* ------------------------- employee data isolation ------------------------ */

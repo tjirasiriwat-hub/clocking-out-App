@@ -23,9 +23,9 @@ function deviceInfo(req) {
 }
 
 /** GET /api/attendance/today */
-router.get('/today', (req, res, next) => {
+router.get('/today', async (req, res, next) => {
   try {
-    res.json(attendanceService.getTodayStatus(req.employee));
+    res.json(await attendanceService.getTodayStatus(req.employee));
   } catch (err) {
     next(err);
   }
@@ -84,10 +84,10 @@ router.post(
 );
 
 /** GET /api/attendance/history — always scoped to the caller's own records. */
-router.get('/history', historyQueryRules, handleValidation, (req, res, next) => {
+router.get('/history', historyQueryRules, handleValidation, async (req, res, next) => {
   try {
     res.json(
-      attendanceService.getHistory(req.employee, {
+      await attendanceService.getHistory(req.employee, {
         month: req.query.month,
         from: req.query.from,
         to: req.query.to,

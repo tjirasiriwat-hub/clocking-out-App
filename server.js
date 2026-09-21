@@ -33,8 +33,9 @@ function assertProductionSecrets() {
 async function seedOnFirstRun() {
   if (process.env.SEED_ON_START !== 'true') return;
 
-  const { getDb } = require('./src/db/connection');
-  const { count } = getDb().prepare('SELECT COUNT(*) AS count FROM employees').get();
+  const db = require('./src/db/connection');
+  const row = await db.get('SELECT COUNT(*) AS count FROM employees');
+  const count = Number(row.count);
 
   if (count > 0) {
     console.log(`SEED_ON_START: ${count} account(s) already exist — skipping seed.`);
@@ -51,7 +52,7 @@ async function start() {
 
   // Ensure the schema exists before serving traffic — makes container
   // startup a single step on platforms with an ephemeral filesystem.
-  migrate();
+  await migrate();
   await seedOnFirstRun();
 
   const app = createApp();

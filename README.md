@@ -30,7 +30,7 @@ screen.
 - [Testing](#testing)
 - [Security notes](#security-notes)
 - [Production deployment](#production-deployment)
-- [Migrating SQLite to PostgreSQL](#migrating-sqlite-to-postgresql)
+- [Choosing a database driver](#choosing-a-database-driver)
 - [Troubleshooting](#troubleshooting)
 
 ---
@@ -395,7 +395,8 @@ clocking-out-App/
 │   │   ├── schema.sql
 │   │   ├── migrate.js
 │   │   ├── seed.js
-│   │   └── sqliteSessionStore.js
+│   │   ├── schema.postgres.sql
+│   │   └── sessionStore.js
 │   ├── models/                # all SQL, parameterised
 │   ├── services/
 │   │   ├── attendanceService.js       # the attendance rules
@@ -439,6 +440,22 @@ database, covering:
 - **units** — Haversine against known distances, geofence decisions, Bangkok
   formatting and date rollover, working-hours arithmetic, **image buffer zeroed
   after verification**, provider pass/fail/error handling
+
+### Running the suite against PostgreSQL
+
+`npm test` uses SQLite by default. The same 61 tests also run against a real
+PostgreSQL server, which is how the hosted deployment is verified:
+
+```bash
+TEST_DB_DRIVER=postgres \
+TEST_PG_ADMIN_URL=postgres://postgres@127.0.0.1:5432/postgres \
+npm test
+```
+
+Each test file creates its own throwaway database (node's test runner runs
+files in parallel), so the run leaves nothing behind but the empty databases.
+`TEST_PG_ADMIN_URL` needs rights to `CREATE DATABASE` and defaults to a local
+server on port 5432.
 
 ---
 
@@ -492,28 +509,34 @@ Or `docker compose up -d` (set the secrets in `.env` first).
 
 ### Render (blueprint included)
 
-`render.yaml` describes the whole service, so there is nothing to configure by
-hand and no secret to paste:
+`render.yaml` describes the web service **and** a managed PostgreSQL database,
+so there is nothing to configure by hand and no secret to paste:
 
 1. Render Dashboard → **New** → **Blueprint**.
 2. Pick this repository. Render reads `render.yaml`.
-3. **Apply**. `SESSION_SECRET` and `CSRF_SECRET` are generated automatically.
+3. **Apply**. The database is created, `DATABASE_URL` is wired into the web
+   service, and `SESSION_SECRET` / `CSRF_SECRET` are generated automatically.
 4. Open the deploy log and copy the seeded passwords (printed once).
 5. Sign in, change those passwords, then set `SEED_ON_START=false`.
 
-> **The plan must stay `starter` or higher.** Attendance lives in a SQLite file
-> on a persistent disk, and Render's **free instances do not support disks** —
-> on free, the filesystem is wiped on every deploy and restart and all
-> attendance records are lost. Use free only after moving to PostgreSQL.
+Both the web service and the database are on **free** plans. Attendance is
+stored in PostgreSQL rather than a file, so nothing is lost when the instance
+restarts or redeploys and no persistent disk is required.
+
+Two things to know about Render's free tier: the web service sleeps after
+inactivity, so the first request after a quiet period takes a few seconds, and
+a free database expires after 30 days — upgrade it before then if this is
+handling real attendance.
 
 ### Railway
 
 `railway.json` builds from the `Dockerfile` and wires the health check.
 
 1. **New Project** → **Deploy from GitHub repo**.
-2. Add a **Volume** mounted at `/data`.
-3. Set variables: `SESSION_SECRET`, `CSRF_SECRET` (long random values),
-   `SESSION_SECURE_COOKIES=true`, `DB_FILE=/data/attendance.db`,
+2. **+ New** → **Database** → **Add PostgreSQL**.
+3. Set variables on the web service: `DB_DRIVER=postgres`,
+   `DATABASE_URL=${{Postgres.DATABASE_URL}}`, `SESSION_SECRET`, `CSRF_SECRET`
+   (long random values), `SESSION_SECURE_COOKIES=true`,
    `APP_TIMEZONE=Asia/Bangkok`, `SEED_ON_START=true`.
 4. Deploy, read the seeded passwords from the log, then set
    `SEED_ON_START=false`.
@@ -533,26 +556,59 @@ TLS is terminated by both platforms, and `trust proxy` is already configured.
 
 ### VPS
 
-Run behind nginx or Caddy with TLS, keep the process under systemd or PM2, and
-back up the `.db` file (stop the process or use `sqlite3 .backup` for a
-consistent copy).
+Run behind nginx or Caddy with TLS, and keep the process under systemd or PM2.
+With `DB_DRIVER=sqlite`, back up the `.db` file (stop the process or use
+`sqlite3 .backup` for a consistent copy); with `DB_DRIVER=postgres`, use
+`pg_dump`.
 
 ---
 
-## Migrating SQLite to PostgreSQL
+## Choosing a database driver
 
-The data layer is isolated so the change is contained:
+The app runs on either engine with no code change — pick with `DB_DRIVER`:
 
-1. Replace `src/db/connection.js` with a `pg` `Pool` exposing the same surface.
-2. Change the `?` placeholders in `src/models/*` to `$1, $2, …` and make the
-   query calls async.
-3. Port `schema.sql`: `INTEGER PRIMARY KEY AUTOINCREMENT` → `GENERATED ALWAYS AS
-   IDENTITY`, timestamp columns → `TIMESTAMPTZ`, `INTEGER` booleans → `BOOLEAN`.
-4. Swap the session store for `connect-pg-simple`.
-5. Set `DB_DRIVER=postgres` and `DATABASE_URL`.
+| | `sqlite` (default) | `postgres` |
+|---|---|---|
+| Storage | one file (`DB_FILE`) | managed server (`DATABASE_URL`) |
+| Setup | none | a database must exist |
+| Best for | local dev, single box, VPS with a real disk | hosted platforms with an ephemeral filesystem |
+| Survives a redeploy | only on a persistent disk | always |
 
-**Nothing in `routes/`, `services/`, or `public/` needs to change** — that is why
-all SQL is confined to `src/models/`.
+Both are covered by the same test suite (see [Testing](#testing)).
+
+### Switching an existing install to PostgreSQL
+
+1. Create the database and set `DB_DRIVER=postgres` and `DATABASE_URL`.
+2. Start the app once — `migrate()` creates the schema automatically.
+3. Seed it (`npm run db:seed`, or `SEED_ON_START=true` on the first boot).
+
+To carry existing records across, export each table from SQLite and import it
+into PostgreSQL; the column names and value formats are identical by design
+(booleans are `INTEGER` 0/1 and timestamps are ISO-8601 `TEXT` on both), so a
+straight CSV copy works:
+
+```bash
+sqlite3 -header -csv data/attendance.db "SELECT * FROM stores;"   > stores.csv
+sqlite3 -header -csv data/attendance.db "SELECT * FROM employees;" > employees.csv
+sqlite3 -header -csv data/attendance.db "SELECT * FROM attendance;" > attendance.csv
+
+psql "$DATABASE_URL" -c "\copy stores     FROM 'stores.csv'     CSV HEADER"
+psql "$DATABASE_URL" -c "\copy employees  FROM 'employees.csv'  CSV HEADER"
+psql "$DATABASE_URL" -c "\copy attendance FROM 'attendance.csv' CSV HEADER"
+```
+
+Afterwards, reset the identity sequences so new inserts do not collide with
+imported ids:
+
+```bash
+psql "$DATABASE_URL" -c "SELECT setval(pg_get_serial_sequence('employees','id'),  (SELECT MAX(id) FROM employees));"
+psql "$DATABASE_URL" -c "SELECT setval(pg_get_serial_sequence('stores','id'),     (SELECT MAX(id) FROM stores));"
+psql "$DATABASE_URL" -c "SELECT setval(pg_get_serial_sequence('attendance','id'), (SELECT MAX(id) FROM attendance));"
+```
+
+**Nothing in `routes/`, `services/`, or `public/` differs between the two
+engines** — all SQL is confined to `src/models/`, and `src/db/connection.js`
+rewrites `?` placeholders to `$1, $2, …` for PostgreSQL.
 
 ---
 

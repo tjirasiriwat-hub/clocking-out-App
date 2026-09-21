@@ -3,31 +3,38 @@
 # Deploy: Render Dashboard → New → Blueprint → pick this repository.
 # Everything below is applied automatically; no secrets to paste by hand.
 #
-# NOTE ON THE DISK: attendance data lives in a SQLite file, so it needs a
-# persistent disk. Disks are NOT available on Render's free instance type —
-# on a free instance the filesystem is wiped on every deploy and restart, and
-# all attendance records would be lost. The plan below is therefore "starter"
-# (paid). Do not downgrade it to free unless you have first moved the data to
-# PostgreSQL (see README → Migrating SQLite to PostgreSQL).
+# Attendance is stored in a managed PostgreSQL database rather than a file on
+# disk, so nothing is lost when the instance restarts or redeploys. That also
+# means no persistent disk is needed, and the whole stack fits on free plans.
+databases:
+  - name: attendance-db
+    databaseName: attendance
+    user: attendance
+    plan: free
+    region: singapore
+
 services:
   - type: web
     name: attendance-app
     runtime: node
-    plan: starter
-    region: singapore # closest region to Thailand; adjust if you prefer
+    plan: free
+    region: singapore # must match the database's region
     branch: claude/employee-attendance-app-85nxiw
     buildCommand: npm ci
     startCommand: npm start
     healthCheckPath: /api/health
 
-    disk:
-      name: attendance-data
-      mountPath: /data
-      sizeGB: 1
-
     envVars:
       - key: NODE_ENV
         value: production
+
+      - key: DB_DRIVER
+        value: postgres
+      # Wired automatically from the database defined above.
+      - key: DATABASE_URL
+        fromDatabase:
+          name: attendance-db
+          property: connectionString
 
       # Render generates strong random values and keeps them stable across
       # deploys, so sessions are not invalidated on every release.
@@ -39,10 +46,6 @@ services:
       # Render terminates TLS in front of the app, so cookies can be Secure.
       - key: SESSION_SECURE_COOKIES
         value: "true"
-
-      # Store the SQLite file on the persistent disk mounted above.
-      - key: DB_FILE
-        value: /data/attendance.db
 
       - key: APP_TIMEZONE
         value: Asia/Bangkok

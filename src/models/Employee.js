@@ -1,8 +1,9 @@
 /**
  * Employee repository. All SQL lives here so the storage engine can be
  * swapped (see src/db/connection.js) without touching services/routes.
+ * Placeholders are written as `?` and rewritten for Postgres by the driver.
  */
-const { getDb } = require('../db/connection');
+const db = require('../db/connection');
 
 const PUBLIC_FIELDS = `
   id, employee_code, first_name, last_name, display_name, username,
@@ -10,21 +11,19 @@ const PUBLIC_FIELDS = `
 `;
 
 function findById(id) {
-  return getDb().prepare(`SELECT ${PUBLIC_FIELDS} FROM employees WHERE id = ?`).get(id);
+  return db.get(`SELECT ${PUBLIC_FIELDS} FROM employees WHERE id = ?`, [id]);
 }
 
 function findByIdWithPassword(id) {
-  return getDb().prepare(`SELECT ${PUBLIC_FIELDS}, password_hash FROM employees WHERE id = ?`).get(id);
+  return db.get(`SELECT ${PUBLIC_FIELDS}, password_hash FROM employees WHERE id = ?`, [id]);
 }
 
 function findByUsername(username) {
-  return getDb()
-    .prepare(`SELECT ${PUBLIC_FIELDS}, password_hash FROM employees WHERE username = ?`)
-    .get(username);
+  return db.get(`SELECT ${PUBLIC_FIELDS}, password_hash FROM employees WHERE username = ?`, [username]);
 }
 
 function findByEmployeeCode(employeeCode) {
-  return getDb().prepare(`SELECT ${PUBLIC_FIELDS} FROM employees WHERE employee_code = ?`).get(employeeCode);
+  return db.get(`SELECT ${PUBLIC_FIELDS} FROM employees WHERE employee_code = ?`, [employeeCode]);
 }
 
 function list({ storeId, active, search } = {}) {
@@ -44,10 +43,10 @@ function list({ storeId, active, search } = {}) {
     params.push(like, like, like, like);
   }
   sql += ' ORDER BY employee_code ASC';
-  return getDb().prepare(sql).all(...params);
+  return db.all(sql, params);
 }
 
-function create({
+async function create({
   employeeCode,
   firstName,
   lastName,
@@ -59,13 +58,11 @@ function create({
   active,
 }) {
   const now = new Date().toISOString();
-  const info = getDb()
-    .prepare(
-      `INSERT INTO employees
-        (employee_code, first_name, last_name, display_name, username, password_hash, store_id, role, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+  const { lastInsertRowid } = await db.run(
+    `INSERT INTO employees
+      (employee_code, first_name, last_name, display_name, username, password_hash, store_id, role, active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
       employeeCode,
       firstName,
       lastName,
@@ -76,13 +73,14 @@ function create({
       role || 'employee',
       active === undefined ? 1 : active ? 1 : 0,
       now,
-      now
-    );
-  return findById(info.lastInsertRowid);
+      now,
+    ],
+    { returningId: true }
+  );
+  return findById(lastInsertRowid);
 }
 
-function update(id, fields) {
-  const allowed = ['first_name', 'last_name', 'display_name', 'username', 'store_id', 'role', 'active'];
+async function update(id, fields) {
   const map = {
     firstName: 'first_name',
     lastName: 'last_name',
@@ -91,11 +89,15 @@ function update(id, fields) {
     storeId: 'store_id',
     role: 'role',
     active: 'active',
+    first_name: 'first_name',
+    last_name: 'last_name',
+    display_name: 'display_name',
+    store_id: 'store_id',
   };
   const sets = [];
   const params = [];
   for (const [key, value] of Object.entries(fields)) {
-    const column = map[key] || (allowed.includes(key) ? key : null);
+    const column = map[key];
     if (!column) continue;
     sets.push(`${column} = ?`);
     params.push(typeof value === 'boolean' ? (value ? 1 : 0) : value);
@@ -104,21 +106,24 @@ function update(id, fields) {
   sets.push('updated_at = ?');
   params.push(new Date().toISOString());
   params.push(id);
-  getDb().prepare(`UPDATE employees SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+  await db.run(`UPDATE employees SET ${sets.join(', ')} WHERE id = ?`, params);
   return findById(id);
 }
 
-function updatePassword(id, passwordHash, { mustChangePassword = false } = {}) {
-  getDb()
-    .prepare('UPDATE employees SET password_hash = ?, must_change_password = ?, updated_at = ? WHERE id = ?')
-    .run(passwordHash, mustChangePassword ? 1 : 0, new Date().toISOString(), id);
+async function updatePassword(id, passwordHash, { mustChangePassword = false } = {}) {
+  await db.run(
+    'UPDATE employees SET password_hash = ?, must_change_password = ?, updated_at = ? WHERE id = ?',
+    [passwordHash, mustChangePassword ? 1 : 0, new Date().toISOString(), id]
+  );
   return findById(id);
 }
 
-function setActive(id, active) {
-  getDb()
-    .prepare('UPDATE employees SET active = ?, updated_at = ? WHERE id = ?')
-    .run(active ? 1 : 0, new Date().toISOString(), id);
+async function setActive(id, active) {
+  await db.run('UPDATE employees SET active = ?, updated_at = ? WHERE id = ?', [
+    active ? 1 : 0,
+    new Date().toISOString(),
+    id,
+  ]);
   return findById(id);
 }
 

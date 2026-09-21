@@ -15,11 +15,11 @@ const locationService = require('./locationService');
 const { verifyAttendancePhoto } = require('./photoVerificationService');
 
 /** Resolves and validates the store an employee may clock in at. */
-function resolveStore(employee) {
+async function resolveStore(employee) {
   if (!employee.store_id) {
     throw new AppError(CODES.NO_STORE_ASSIGNED, 'No store is assigned to this account.', 409);
   }
-  const store = Store.findById(employee.store_id);
+  const store = await Store.findById(employee.store_id);
   if (!store) {
     throw new AppError(CODES.NO_STORE_ASSIGNED, 'No store is assigned to this account.', 409);
   }
@@ -62,10 +62,10 @@ function presentAttendance(row, { store } = {}) {
 }
 
 /** Today's record plus derived status for the dashboard. */
-function getTodayStatus(employee) {
+async function getTodayStatus(employee) {
   const today = time.businessDate();
-  const row = Attendance.findByEmployeeAndDate(employee.id, today);
-  const store = employee.store_id ? Store.findById(employee.store_id) : null;
+  const row = await Attendance.findByEmployeeAndDate(employee.id, today);
+  const store = employee.store_id ? await Store.findById(employee.store_id) : null;
   return {
     date: today,
     dateDisplay: today.split('-').reverse().join('/'),
@@ -89,10 +89,10 @@ function getTodayStatus(employee) {
  */
 async function checkIn(employee, { photoBuffer, latitude, longitude, deviceInfo, ip }) {
   assertActive(employee);
-  const store = resolveStore(employee);
+  const store = await resolveStore(employee);
 
   const today = time.businessDate();
-  const existing = Attendance.findByEmployeeAndDate(employee.id, today);
+  const existing = await Attendance.findByEmployeeAndDate(employee.id, today);
   if (existing && existing.check_in_time) {
     throw new AppError(CODES.ALREADY_CHECKED_IN, 'You have already checked in today.', 409);
   }
@@ -120,7 +120,7 @@ async function checkIn(employee, { photoBuffer, latitude, longitude, deviceInfo,
     });
   }
 
-  const row = Attendance.createCheckIn({
+  const row = await Attendance.createCheckIn({
     employeeId: employee.id,
     storeId: store.id,
     attendanceDate: today,
@@ -148,10 +148,10 @@ async function checkIn(employee, { photoBuffer, latitude, longitude, deviceInfo,
 
 async function checkOut(employee, { photoBuffer, latitude, longitude, deviceInfo, ip }) {
   assertActive(employee);
-  const store = resolveStore(employee);
+  const store = await resolveStore(employee);
 
   const today = time.businessDate();
-  const existing = Attendance.findByEmployeeAndDate(employee.id, today);
+  const existing = await Attendance.findByEmployeeAndDate(employee.id, today);
 
   if (!existing || !existing.check_in_time) {
     throw new AppError(CODES.NOT_CHECKED_IN, 'You must check in before checking out.', 409);
@@ -181,7 +181,7 @@ async function checkOut(employee, { photoBuffer, latitude, longitude, deviceInfo
     });
   }
 
-  const row = Attendance.recordCheckOut(existing.id, {
+  const row = await Attendance.recordCheckOut(existing.id, {
     checkOutTime,
     checkOutLatitude: latitude,
     checkOutLongitude: longitude,
@@ -205,12 +205,12 @@ async function checkOut(employee, { photoBuffer, latitude, longitude, deviceInfo
 }
 
 /** History is always scoped to the authenticated employee's own id. */
-function getHistory(employee, { month, from, to, limit = 200 } = {}) {
+async function getHistory(employee, { month, from, to, limit = 200 } = {}) {
   let range = { from, to };
   if (month) {
     range = time.monthRange(month);
   }
-  const rows = Attendance.historyForEmployee(employee.id, { ...range, limit });
+  const rows = await Attendance.historyForEmployee(employee.id, { ...range, limit });
   const records = rows.map((r) => presentAttendance(r));
   const totalMinutes = records.reduce((sum, r) => sum + (r.workedMinutes || 0), 0);
   return {

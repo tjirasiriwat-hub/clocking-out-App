@@ -6,13 +6,17 @@
 const express = require('express');
 const authService = require('../services/authService');
 const { requireAuth } = require('../middleware/auth');
+const { asyncHandler } = require('../utils/asyncHandler');
 
 const router = express.Router();
 router.use(requireAuth);
 
 /** GET /api/employees/me */
-router.get('/me', (req, res) => {
-  res.json({ employee: authService.presentEmployee(req.employee) });
-});
+router.get(
+  '/me',
+  asyncHandler(async (req, res) => {
+    res.json({ employee: await authService.presentEmployee(req.employee) });
+  })
+);
 
 module.exports = router;

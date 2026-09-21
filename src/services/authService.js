@@ -16,7 +16,7 @@ function hashPassword(plain) {
 const DUMMY_HASH = '$2b$12$C6UzMDM.H6dfI/f/IKcEe.7Ig/CkjE9ZQ1Vwx0KJ5vqxHqPBoq5Zy';
 
 async function authenticate(username, password) {
-  const record = Employee.findByUsername(username);
+  const record = await Employee.findByUsername(username);
 
   if (!record) {
     await bcrypt.compare(password, DUMMY_HASH);
@@ -36,9 +36,9 @@ async function authenticate(username, password) {
 }
 
 /** The profile shape returned to the browser — never includes a password hash. */
-function presentEmployee(employee) {
+async function presentEmployee(employee) {
   if (!employee) return null;
-  const store = employee.store_id ? Store.findById(employee.store_id) : null;
+  const store = employee.store_id ? await Store.findById(employee.store_id) : null;
   return {
     id: employee.id,
     employeeCode: employee.employee_code,
@@ -62,7 +62,7 @@ function presentEmployee(employee) {
 }
 
 async function changeOwnPassword(employee, currentPassword, newPassword) {
-  const record = Employee.findByIdWithPassword(employee.id);
+  const record = await Employee.findByIdWithPassword(employee.id);
   const ok = await bcrypt.compare(currentPassword, record.password_hash);
   if (!ok) {
     throw new AppError(CODES.INVALID_CREDENTIALS, 'Invalid username or password.', 401);

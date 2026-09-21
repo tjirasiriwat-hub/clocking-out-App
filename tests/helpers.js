@@ -1,27 +1,56 @@
 /**
  * Test harness.
  *
- * Each test file gets its own throwaway SQLite database, seeded with a
- * known store and users, and an app instance listening on an ephemeral
- * port. Requests go over real HTTP so middleware, sessions, CSRF, and
- * multipart parsing are all exercised exactly as in production.
+ * Each test file gets its own throwaway database, seeded with a known store
+ * and users, and an app instance listening on an ephemeral port. Requests go
+ * over real HTTP so middleware, sessions, CSRF, and multipart parsing are all
+ * exercised exactly as in production.
+ *
+ * The same suite runs against either driver. SQLite is the default; set
+ * TEST_DB_DRIVER=postgres (and TEST_PG_ADMIN_URL if not on the default local
+ * server) to run everything against PostgreSQL instead, which is how the
+ * hosted deployment is verified.
  */
 const fs = require('fs');
 const os = require('os');
 const path = require('path');
+const crypto = require('crypto');
 
 const TEST_PASSWORD = 'TestPassw0rd!';
 
 /** Must run before anything requires src/config. */
 function useTempDatabase() {
-  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'attendance-test-')), 'test.db');
-  process.env.DB_FILE = file;
   process.env.NODE_ENV = 'test';
   process.env.SESSION_SECRET = 'test-session-secret';
   process.env.CSRF_SECRET = 'test-csrf-secret';
   process.env.BCRYPT_SALT_ROUNDS = '4'; // keep the suite fast
   process.env.LOGIN_RATE_LIMIT_MAX = '1000';
+
+  if (process.env.TEST_DB_DRIVER === 'postgres') {
+    // node:test runs files in parallel, so each file needs its own database.
+    // Created via psql so this stays synchronous and can run before any
+    // module has read src/config.
+    const { execFileSync } = require('child_process');
+    const adminUrl = process.env.TEST_PG_ADMIN_URL || 'postgres://postgres@127.0.0.1:5432/postgres';
+    const name = `att_test_${crypto.randomBytes(6).toString('hex')}`;
+    execFileSync('psql', [adminUrl, '-v', 'ON_ERROR_STOP=1', '-q', '-c', `CREATE DATABASE ${name}`], {
+      stdio: 'pipe',
+    });
+    process.env.DB_DRIVER = 'postgres';
+    process.env.DATABASE_URL = adminUrl.replace(/\/[^/]*$/, `/${name}`);
+    process.env.DB_SSL = 'false';
+    return process.env.DATABASE_URL;
+  }
+
+  const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'attendance-test-')), 'test.db');
+  process.env.DB_DRIVER = 'sqlite';
+  process.env.DB_FILE = file;
   return file;
+}
+
+/** Releases driver resources so the test process can exit. */
+function closeDatabase() {
+  return require('../src/db/connection').closeDb();
 }
 
 /** Builds a fresh schema plus a store, an admin, an owner and two employees. */
@@ -31,9 +60,9 @@ async function seedFixtures() {
   const Employee = require('../src/models/Employee');
   const Store = require('../src/models/Store');
 
-  migrate();
+  await migrate();
 
-  const store = Store.create({
+  const store = await Store.create({
     storeCode: 'STORE001',
     storeName: 'Salmon Man BKK',
     latitude: 13.746574,
@@ -43,7 +72,7 @@ async function seedFixtures() {
     active: true,
   });
 
-  const openStore = Store.create({
+  const openStore = await Store.create({
     storeCode: 'STORE002',
     storeName: 'No GPS Branch',
     latitude: null,
@@ -70,12 +99,12 @@ async function seedFixtures() {
   return {
     store,
     openStore,
-    alice: make('EMP001', 'alice', 'employee', store.id),
-    bob: make('EMP002', 'bob', 'employee', store.id),
-    carol: make('EMP003', 'carol', 'employee', openStore.id),
-    inactive: make('EMP004', 'dave', 'employee', store.id, false),
-    admin: make('ADM001', 'admin', 'admin', store.id),
-    owner: make('OWN001', 'owner', 'owner', store.id),
+    alice: await make('EMP001', 'alice', 'employee', store.id),
+    bob: await make('EMP002', 'bob', 'employee', store.id),
+    carol: await make('EMP003', 'carol', 'employee', openStore.id),
+    inactive: await make('EMP004', 'dave', 'employee', store.id, false),
+    admin: await make('ADM001', 'admin', 'admin', store.id),
+    owner: await make('OWN001', 'owner', 'owner', store.id),
   };
 }
 
@@ -195,6 +224,7 @@ const FAR_AWAY = { latitude: '13.900000', longitude: '100.900000' };
 
 module.exports = {
   useTempDatabase,
+  closeDatabase,
   seedFixtures,
   startServer,
   multipart,

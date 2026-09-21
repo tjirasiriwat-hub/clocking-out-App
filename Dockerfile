@@ -16,8 +16,12 @@ RUN npm ci --omit=dev
 # ---- runtime stage ---------------------------------------------------------
 FROM node:22-bookworm-slim AS runtime
 
+# Defaults suit the SQLite driver on a mounted volume. For a managed database
+# instead, set DB_DRIVER=postgres and DATABASE_URL at run time; /data is then
+# unused and the volume can be dropped.
 ENV NODE_ENV=production \
     PORT=3000 \
+    DB_DRIVER=sqlite \
     DB_FILE=/data/attendance.db
 
 WORKDIR /app

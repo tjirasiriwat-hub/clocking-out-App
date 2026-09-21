@@ -1,11 +1,11 @@
-const { getDb } = require('../db/connection');
+const db = require('../db/connection');
 
 function findById(id) {
-  return getDb().prepare('SELECT * FROM stores WHERE id = ?').get(id);
+  return db.get('SELECT * FROM stores WHERE id = ?', [id]);
 }
 
 function findByCode(storeCode) {
-  return getDb().prepare('SELECT * FROM stores WHERE store_code = ?').get(storeCode);
+  return db.get('SELECT * FROM stores WHERE store_code = ?', [storeCode]);
 }
 
 function list({ active } = {}) {
@@ -16,18 +16,16 @@ function list({ active } = {}) {
     params.push(active ? 1 : 0);
   }
   sql += ' ORDER BY store_code ASC';
-  return getDb().prepare(sql).all(...params);
+  return db.all(sql, params);
 }
 
-function create({ storeCode, storeName, latitude, longitude, allowedRadiusMeters, gpsRequired, active }) {
+async function create({ storeCode, storeName, latitude, longitude, allowedRadiusMeters, gpsRequired, active }) {
   const now = new Date().toISOString();
-  const info = getDb()
-    .prepare(
-      `INSERT INTO stores
-        (store_code, store_name, latitude, longitude, allowed_radius_meters, gps_required, active, created_at, updated_at)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`
-    )
-    .run(
+  const { lastInsertRowid } = await db.run(
+    `INSERT INTO stores
+      (store_code, store_name, latitude, longitude, allowed_radius_meters, gps_required, active, created_at, updated_at)
+     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+    [
       storeCode,
       storeName,
       latitude === undefined ? null : latitude,
@@ -36,12 +34,14 @@ function create({ storeCode, storeName, latitude, longitude, allowedRadiusMeters
       gpsRequired === undefined ? 1 : gpsRequired ? 1 : 0,
       active === undefined ? 1 : active ? 1 : 0,
       now,
-      now
-    );
-  return findById(info.lastInsertRowid);
+      now,
+    ],
+    { returningId: true }
+  );
+  return findById(lastInsertRowid);
 }
 
-function update(id, fields) {
+async function update(id, fields) {
   const map = {
     storeCode: 'store_code',
     storeName: 'store_name',
@@ -63,7 +63,7 @@ function update(id, fields) {
   sets.push('updated_at = ?');
   params.push(new Date().toISOString());
   params.push(id);
-  getDb().prepare(`UPDATE stores SET ${sets.join(', ')} WHERE id = ?`).run(...params);
+  await db.run(`UPDATE stores SET ${sets.join(', ')} WHERE id = ?`, params);
   return findById(id);
 }
 

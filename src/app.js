@@ -5,7 +5,7 @@ const session = require('express-session');
 const cookieParser = require('cookie-parser');
 
 const config = require('./config');
-const SqliteSessionStore = require('./db/sqliteSessionStore');
+const DbSessionStore = require('./db/sessionStore');
 const time = require('./utils/time');
 const { apiLimiter } = require('./middleware/rateLimit');
 const { doubleCsrfProtection, csrfTokenHandler, csrfErrorHandler } = require('./middleware/csrf');
@@ -65,7 +65,7 @@ function createApp() {
     session({
       name: config.session.cookieName,
       secret: config.session.secret,
-      store: new SqliteSessionStore(),
+      store: new DbSessionStore(),
       resave: false,
       saveUninitialized: false,
       rolling: true,
